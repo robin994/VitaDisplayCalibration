@@ -1,54 +1,80 @@
 #include "iftu_live.h"
 #include <psp2kern/kernel/sysmem.h>
 #include <psp2kern/display.h>
-static int read_plane(void *context,unsigned p,uint32_t out[VDC_CSC_REGS]) {
-    const volatile uint32_t *r=(const volatile uint32_t*)context;
-    if(p>=2 || ksceDisplayGetPrimaryHead()!=0 || !(r[0x2000/4]&1u) || r[(p*0x1000u+0x100)/4]!=1u)return -1;
-    unsigned off=(p*0x1000u+0x130)/4;
-    for(unsigned i=0;i<VDC_CSC_REGS;i++)out[i]=r[off+i];
+
+static int read_plane(void *context, unsigned p, uint32_t out[VDC_CSC_REGS]) {
+    const volatile uint32_t *r = (const volatile uint32_t *)context;
+    if (p >= 2 || ksceDisplayGetPrimaryHead() != 0 || !(r[0x2000 / 4] & 1u) ||
+        r[(p * 0x1000u + 0x100) / 4] != 1u)
+        return -1;
+    unsigned off = (p * 0x1000u + 0x130) / 4;
+    for (unsigned i = 0; i < VDC_CSC_REGS; i++)
+        out[i] = r[off + i];
     return 0;
 }
-static int replace_plane(void *context,unsigned p,const uint32_t expected[VDC_CSC_REGS],const uint32_t target[VDC_CSC_REGS]) {
+
+static int replace_plane(void *context, unsigned p, const uint32_t expected[VDC_CSC_REGS],
+                         const uint32_t target[VDC_CSC_REGS]) {
     uint32_t current[VDC_CSC_REGS];
-    if(read_plane(context,p,current)<0)return -1;
-    if(!vdc_live_target_valid(target))return -1;
-    for(unsigned i=0;i<VDC_CSC_REGS;i++){
-        if(current[i]!=expected[i])return -1;
+    if (read_plane(context, p, current) < 0)
+        return -1;
+    if (!vdc_live_target_valid(target))
+        return -1;
+    for (unsigned i = 0; i < VDC_CSC_REGS; i++) {
+        if (current[i] != expected[i])
+            return -1;
 #ifndef VDC_IFTU_LEVELS
-        if((i<2 || i>10) && target[i]!=expected[i])return -1;
+        if ((i < 2 || i > 10) && target[i] != expected[i])
+            return -1;
 #endif
-        if(i>=2 && i<=10 && (target[i]&~VDC_CSC_MASK))return -1;
+        if (i >= 2 && i <= 10 && (target[i] & ~VDC_CSC_MASK))
+            return -1;
     }
-    volatile uint32_t *r=(volatile uint32_t*)context;
-    unsigned off=(p*0x1000u+0x130)/4;
+    volatile uint32_t *r = (volatile uint32_t *)context;
+    unsigned off = (p * 0x1000u + 0x130) / 4;
 #ifdef VDC_IFTU_LEVELS
     /* Only the CSC1 offset, matrix, and clamp registers of these two planes.
      * Never touch CSC0, enable bits, framebuffer registers or panel power. */
-    for(unsigned i=0;i<VDC_CSC_REGS;i++)if(current[i]!=target[i])r[off+i]=target[i];
+    for (unsigned i = 0; i < VDC_CSC_REGS; i++)
+        if (current[i] != target[i])
+            r[off + i] = target[i];
 #else
-    for(unsigned i=2;i<=10;i++)if(current[i]!=target[i])r[off+i]=target[i];
+    for (unsigned i = 2; i <= 10; i++)
+        if (current[i] != target[i])
+            r[off + i] = target[i];
 #endif
     __asm__ volatile("dsb sy" ::: "memory");
     return 0;
 }
-int vdc_live_hardware(VdcLiveState *s,const VdcConfig *cfg) {
-    int enable=cfg->values[VDC_ENABLE];
-    if(!enable && !s->owned)return VDC_LIVE_OK;
-    if(ksceDisplayGetPrimaryHead()!=0)return s->owned?VDC_LIVE_RESTORE_PENDING:VDC_LIVE_IO;
-    SceKernelAllocMemBlockKernelOpt opt={0};
-    opt.size=sizeof(opt);opt.attr=SCE_KERNEL_ALLOC_MEMBLOCK_ATTR_HAS_PADDR;opt.paddr=0xE5020000u;
-    SceUID block=ksceKernelAllocMemBlock("VdcIftuLive",SCE_KERNEL_MEMBLOCK_TYPE_KERNEL_IO_RW,0x3000,&opt);
-    if(block<0)return s->owned?VDC_LIVE_RESTORE_PENDING:VDC_LIVE_IO;
-    int rc=VDC_LIVE_IO;void *base=0;
-    if(ksceKernelGetMemBlockBase(block,&base)>=0 && base){
-        uint32_t target[VDC_CSC_REGS];vdc_live_target(cfg,target);
-        if(ksceDisplayWaitVblankStartInternal(0)>=0 && ksceDisplayGetPrimaryHead()==0){
-            const VdcLiveIo io={base,read_plane,replace_plane};
-            rc=vdc_live_transaction(s,&io,enable,target);
+
+int vdc_live_hardware(VdcLiveState *s, const VdcConfig *cfg) {
+    int enable = cfg->values[VDC_ENABLE];
+    if (!enable && !s->owned)
+        return VDC_LIVE_OK;
+    if (ksceDisplayGetPrimaryHead() != 0)
+        return s->owned ? VDC_LIVE_RESTORE_PENDING : VDC_LIVE_IO;
+    SceKernelAllocMemBlockKernelOpt opt = {0};
+    opt.size = sizeof(opt);
+    opt.attr = SCE_KERNEL_ALLOC_MEMBLOCK_ATTR_HAS_PADDR;
+    opt.paddr = 0xE5020000u;
+    SceUID block =
+        ksceKernelAllocMemBlock("VdcIftuLive", SCE_KERNEL_MEMBLOCK_TYPE_KERNEL_IO_RW, 0x3000, &opt);
+    if (block < 0)
+        return s->owned ? VDC_LIVE_RESTORE_PENDING : VDC_LIVE_IO;
+    int rc = VDC_LIVE_IO;
+    void *base = 0;
+    if (ksceKernelGetMemBlockBase(block, &base) >= 0 && base) {
+        uint32_t target[VDC_CSC_REGS];
+        vdc_live_target(cfg, target);
+        if (ksceDisplayWaitVblankStartInternal(0) >= 0 && ksceDisplayGetPrimaryHead() == 0) {
+            const VdcLiveIo io = {base, read_plane, replace_plane};
+            rc = vdc_live_transaction(s, &io, enable, target);
         }
     }
-    int freed=ksceKernelFreeMemBlock(block);
-    if(freed<0 && rc==VDC_LIVE_OK)rc=VDC_LIVE_IO;
-    if(rc!=VDC_LIVE_OK && s->owned)rc=VDC_LIVE_RESTORE_PENDING;
+    int freed = ksceKernelFreeMemBlock(block);
+    if (freed < 0 && rc == VDC_LIVE_OK)
+        rc = VDC_LIVE_IO;
+    if (rc != VDC_LIVE_OK && s->owned)
+        rc = VDC_LIVE_RESTORE_PENDING;
     return rc;
 }

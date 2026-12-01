@@ -63,6 +63,15 @@ sh tools/package_release.sh build-release
 
 The default CMake configuration builds the two current release modules, `build-release/displaycalibration.skprx` and `build-release/displaycalibration.suprx`. The packaging script produces a zip in that directory. The host tests cover fixed-point transforms, configuration integrity, simulated register transactions, restore paths, all 7,056 level combinations, native XML layout and six languages. They do not substitute for testing on a physical console. Earlier diagnostic and superseded prototype sources are retained for development history; the old crash-prone backend is not part of this release and cannot be built accidentally with the default configuration.
 
+### Source formatting
+
+Use the checked-in `.clang-format` configuration for C sources and headers (clang-format 20), and Black for Python tools and tests:
+
+```sh
+git ls-files -z '*.c' '*.h' | xargs -0 clang-format -i
+git ls-files -z '*.py' | xargs -0 black
+```
+
 ## Acknowledgments
 
 - [vita-libbaremetal](https://github.com/xerpi/vita-libbaremetal) — IFTU register research.
