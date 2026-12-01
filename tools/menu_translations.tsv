@@ -1,0 +1,94 @@
+# Italian source	English	French	Spanish	German	Portuguese
+Calibrazione schermo	Display calibration	Calibrage de l’écran	Calibración de pantalla	Bildschirmkalibrierung	Calibração do ecrã
+Calibrazione schermo (test)	Display calibration (test)	Calibrage de l’écran (test)	Calibración de pantalla (prueba)	Bildschirmkalibrierung (Test)	Calibração do ecrã (teste)
+Calibrazione schermo (test 2)	Display calibration (test 2)	Calibrage de l’écran (test 2)	Calibración de pantalla (prueba 2)	Bildschirmkalibrierung (Test 2)	Calibração do ecrã (teste 2)
+Calibrazione schermo (test 3)	Display calibration (test 3)	Calibrage de l’écran (test 3)	Calibración de pantalla (prueba 3)	Bildschirmkalibrierung (Test 3)	Calibração do ecrã (teste 3)
+Calibrazione schermo (test 4)	Display calibration (test 4)	Calibrage de l’écran (test 4)	Calibración de pantalla (prueba 4)	Bildschirmkalibrierung (Test 4)	Calibração do ecrã (teste 4)
+Calibrazione schermo (test 5)	Display calibration (test 5)	Calibrage de l’écran (test 5)	Calibración de pantalla (prueba 5)	Bildschirmkalibrierung (Test 5)	Calibração do ecrã (teste 5)
+Calibrazione schermo (test 6)	Display calibration (test 6)	Calibrage de l’écran (test 6)	Calibración de pantalla (prueba 6)	Bildschirmkalibrierung (Test 6)	Calibração do ecrã (teste 6)
+Calibrazione schermo (test 7)	Display calibration (test 7)	Calibrage de l’écran (test 7)	Calibración de pantalla (prueba 7)	Bildschirmkalibrierung (Test 7)	Calibração do ecrã (teste 7)
+Test 7: RGB e livelli avanzati	Test 7: RGB and advanced levels	Test 7 : RVB et niveaux avancés	Prueba 7: RGB y niveles avanzados	Test 7: RGB und erweiterte Pegel	Teste 7: RGB e níveis avançados
+Test 6: calibrazione RGB	Test 6: RGB calibration	Test 6 : calibrage RVB	Prueba 6: calibración RGB	Test 6: RGB-Kalibrierung	Teste 6: calibração RGB
+Attivazione manuale. Non modificare la correzione Sony o altri plugin display durante il test. Disattiva prima della sospensione.	Manual activation. Do not change Sony color correction or other display plugins during testing. Disable before sleep.	Activation manuelle. Ne modifiez pas la correction Sony ni les autres plugins d’affichage pendant le test. Désactivez avant la veille.	Activación manual. No cambies la corrección Sony ni otros plugins de pantalla durante la prueba. Desactiva antes de suspender.	Manuelle Aktivierung. Sony-Farbkorrektur und andere Display-Plugins während des Tests nicht ändern. Vor dem Standby deaktivieren.	Ativação manual. Não altere a correção Sony nem outros plugins de ecrã durante o teste. Desative antes da suspensão.
+Calibrazione	Calibration	Calibrage	Calibración	Kalibrierung	Calibração
+Disattivata	Disabled	Désactivé	Desactivada	Deaktiviert	Desativada
+Attiva	Enable	Activer	Activar	Aktivieren	Ativar
+Ripristina colori originali	Restore original colors	Rétablir les couleurs d’origine	Restaurar colores originales	Originalfarben wiederherstellen	Restaurar cores originais
+Riapplica valori	Reapply settings	Réappliquer les réglages	Volver a aplicar los ajustes	Einstellungen erneut anwenden	Reaplicar definições
+Applica i valori salvati. Al riavvio resta disattivata.	Apply saved settings. Disabled after reboot.	Applique les réglages enregistrés. Désactivé après redémarrage.	Aplica los ajustes guardados. Se desactiva al reiniciar.	Gespeicherte Einstellungen anwenden. Nach Neustart deaktiviert.	Aplica as definições guardadas. Desativada após reiniciar.
+Stato hardware	Hardware status	État matériel	Estado del hardware	Hardwarestatus	Estado do hardware
+In attesa	Pending	En attente	Pendiente	Ausstehend	Pendente
+Applicata al CSC	Applied to CSC	Appliqué au CSC	Aplicada al CSC	Auf CSC angewendet	Aplicada ao CSC
+Conflitto / non supportato	Conflict / unsupported	Conflit / non pris en charge	Conflicto / no compatible	Konflikt / nicht unterstützt	Conflito / não suportado
+Errore hardware	Hardware error	Erreur matérielle	Error de hardware	Hardwarefehler	Erro de hardware
+Errore configurazione	Configuration error	Erreur de configuration	Error de configuración	Konfigurationsfehler	Erro de configuração
+Sola lettura. Riapri il menu per aggiornare lo stato.	Read only. Reopen this menu to refresh the status.	Lecture seule. Rouvrez ce menu pour actualiser l’état.	Solo lectura. Vuelve a abrir el menú para actualizar el estado.	Schreibgeschützt. Menü erneut öffnen, um den Status zu aktualisieren.	Só de leitura. Reabra o menu para atualizar o estado.
+Profilo / ripristino	Profile / reset	Profil / réinitialisation	Perfil / restablecer	Profil / Zurücksetzen	Perfil / repor
+Originale (disattiva e ripristina)	Original (disable and restore)	Original (désactiver et rétablir)	Original (desactivar y restaurar)	Original (deaktivieren und wiederherstellen)	Original (desativar e restaurar)
+Naturale	Natural	Naturel	Natural	Natürlich	Natural
+Caldo	Warm	Chaud	Cálido	Warm	Quente
+Freddo	Cool	Froid	Frío	Kalt	Frio
+Vivido	Vivid	Vif	Vívido	Lebhaft	Vívido
+Notturno	Night	Nuit	Nocturno	Nacht	Noturno
+Personalizzato	Custom	Personnalisé	Personalizado	Benutzerdefiniert	Personalizado
+Temperatura colore	Color temperature	Température de couleur	Temperatura de color	Farbtemperatur	Temperatura de cor
+Tonalita	Hue	Teinte	Tono	Farbton	Tonalidade
+Saturazione	Saturation	Saturation	Saturación	Sättigung	Saturação
+Contrasto (gain)	Contrast (gain)	Contraste (gain)	Contraste (ganancia)	Kontrast (Verstärkung)	Contraste (ganho)
+Gain RGB: conserva il livello del nero.	RGB gain: preserves the black level.	Gain RVB : préserve le niveau du noir.	Ganancia RGB: conserva el nivel de negro.	RGB-Verstärkung: erhält den Schwarzwert.	Ganho RGB: preserva o nível de preto.
+Rosso - bilanciamento bianco	Red - white balance	Rouge - balance des blancs	Rojo - balance de blancos	Rot - Weißabgleich	Vermelho - balanço de brancos
+Verde - bilanciamento bianco	Green - white balance	Vert - balance des blancs	Verde - balance de blancos	Grün - Weißabgleich	Verde - balanço de brancos
+Blu - bilanciamento bianco	Blue - white balance	Bleu - balance des blancs	Azul - balance de blancos	Blau - Weißabgleich	Azul - balanço de brancos
+Tint verde / magenta	Green / magenta tint	Teinte vert / magenta	Matiz verde / magenta	Grün- / Magentatönung	Matiz verde / magenta
+Riduzione luce blu	Blue light reduction	Réduction de la lumière bleue	Reducción de luz azul	Blaulichtreduzierung	Redução de luz azul
+Livello nero - limite inferiore	Black level - lower limit	Niveau du noir - limite basse	Nivel de negro - límite inferior	Schwarzwert - Untergrenze	Nível de preto - limite inferior
+Alza il minimo della gamma RGB; puo ridurre il dettaglio nelle ombre.	Raises the RGB floor; may reduce shadow detail.	Relève le minimum RVB ; peut réduire les détails dans les ombres.	Eleva el mínimo RGB; puede reducir el detalle en sombras.	Hebt das RGB-Minimum an; kann Schattendetails verringern.	Eleva o mínimo RGB; pode reduzir os detalhes nas sombras.
+Livello bianco - limite superiore	White level - upper limit	Niveau du blanc - limite haute	Nivel de blanco - límite superior	Weißwert - Obergrenze	Nível de branco - limite superior
+Limita le alte luci entro l'intervallo nativo.	Limits highlights within the native range.	Limite les hautes lumières à la plage native.	Limita las luces altas al rango nativo.	Begrenzt helle Bereiche auf den nativen Wertebereich.	Limita as altas luzes ao intervalo nativo.
+Sollevamento ombre	Shadow lift	Relèvement des ombres	Elevación de sombras	Schatten anheben	Elevação das sombras
+Offset RGB positivo con compensazione del gain.	Positive RGB offset with gain compensation.	Décalage RVB positif avec compensation du gain.	Desplazamiento RGB positivo con compensación de ganancia.	Positiver RGB-Offset mit Verstärkungsausgleich.	Deslocamento RGB positivo com compensação de ganho.
+Gamma non disponibile in questa build	Gamma unavailable in this build	Gamma indisponible dans cette version	Gamma no disponible en esta versión	Gamma in dieser Version nicht verfügbar	Gama indisponível nesta versão
+Livelli e gamma non attivi in questa build	Levels and gamma inactive in this build	Niveaux et gamma inactifs dans cette version	Niveles y gamma inactivos en esta versión	Pegel und Gamma in dieser Version inaktiv	Níveis e gama inativos nesta versão
+Salvataggio diagnostico	Save status	État de l’enregistrement	Estado de guardado	Speicherstatus	Estado da gravação
+Stato salvataggio	Save status	État de l’enregistrement	Estado de guardado	Speicherstatus	Estado da gravação
+Pronto / non salvato	Ready / not saved	Prêt / non enregistré	Listo / sin guardar	Bereit / nicht gespeichert	Pronto / não guardado
+Salva ora	Save now	Enregistrer maintenant	Guardar ahora	Jetzt speichern	Guardar agora
+Salvato	Saved	Enregistré	Guardado	Gespeichert	Guardado
+Errore salvataggio	Save error	Erreur d’enregistrement	Error de guardado	Speicherfehler	Erro ao guardar
+Salvataggio da Impostazioni; riapri il menu per verificare lo stato.	Saved from Settings; reopen this menu to refresh the status.	Enregistrement depuis Paramètres ; rouvrez le menu pour actualiser l’état.	Guardado desde Ajustes; vuelve a abrir el menú para actualizar el estado.	Speicherung über Einstellungen; Menü zur Statusaktualisierung erneut öffnen.	Guardado nas Definições; reabra o menu para atualizar o estado.
+Test 5: prova temporanea	Test 5: temporary preview	Test 5 : aperçu temporaire	Prueba 5: vista previa temporal	Test 5: temporäre Vorschau	Teste 5: pré-visualização temporária
+Mantieni lo schermo acceso e resta in questo menu durante la prova.	Keep the screen on and stay in this menu during the test.	Gardez l’écran allumé et restez dans ce menu pendant le test.	Mantén la pantalla encendida y permanece en este menú durante la prueba.	Bildschirm eingeschaltet lassen und während des Tests in diesem Menü bleiben.	Mantenha o ecrã ligado e permaneça neste menu durante o teste.
+Prova bianco e nero	Grayscale test	Test en niveaux de gris	Prueba en escala de grises	Graustufentest	Teste em escala de cinzentos
+Pronto	Ready	Prêt	Listo	Bereit	Pronto
+Prova 5 secondi	Test for 5 seconds	Tester pendant 5 secondes	Probar durante 5 segundos	5 Sekunden testen	Testar durante 5 segundos
+Prova e ripristino completati	Test and restore complete	Test et restauration terminés	Prueba y restauración completadas	Test und Wiederherstellung abgeschlossen	Teste e restauro concluídos
+Prova non riuscita	Test failed	Échec du test	Prueba fallida	Test fehlgeschlagen	Teste falhou
+Attiva la scala di grigi per cinque secondi, poi ripristina. Non sospendere la console.	Enables grayscale for five seconds, then restores colors. Do not suspend the console.	Active les niveaux de gris pendant cinq secondes, puis rétablit les couleurs. Ne mettez pas la console en veille.	Activa la escala de grises durante cinco segundos y restaura el color. No suspendas la consola.	Aktiviert Graustufen für fünf Sekunden und stellt Farben wieder her. Konsole nicht in Standby versetzen.	Ativa a escala de cinzentos durante cinco segundos e restaura as cores. Não suspenda a consola.
+Test 4: lettura hardware	Test 4: hardware readout	Test 4 : lecture matérielle	Prueba 4: lectura de hardware	Test 4: Hardwareauslesung	Teste 4: leitura do hardware
+Nessuna scrittura ai registri. Esegui la lettura solo con lo schermo acceso.	No register writes. Run only with the screen on.	Aucune écriture dans les registres. Exécutez uniquement avec l’écran allumé.	No escribe en los registros. Ejecuta solo con la pantalla encendida.	Keine Registerschreibvorgänge. Nur bei eingeschaltetem Bildschirm ausführen.	Sem escrita nos registos. Execute apenas com o ecrã ligado.
+Diagnostica display	Display diagnostics	Diagnostic de l’écran	Diagnóstico de pantalla	Displaydiagnose	Diagnóstico do ecrã
+Esegui lettura	Run readout	Lancer la lecture	Iniciar lectura	Auslesen starten	Iniciar leitura
+Lettura completata	Readout complete	Lecture terminée	Lectura completada	Auslesung abgeschlossen	Leitura concluída
+Lettura non riuscita	Readout failed	Échec de la lecture	Lectura fallida	Auslesung fehlgeschlagen	Leitura falhou
+Dopo la lettura, esci e rientra in Calibrazione per aggiornare lo stato.	After the readout, reopen Calibration to refresh the status.	Après la lecture, rouvrez Calibrage pour actualiser l’état.	Tras la lectura, vuelve a abrir Calibración para actualizar el estado.	Nach dem Auslesen Kalibrierung erneut öffnen, um den Status zu aktualisieren.	Após a leitura, reabra Calibração para atualizar o estado.
+Test 3: salvataggio automatico	Test 3: automatic saving	Test 3 : enregistrement automatique	Prueba 3: guardado automático	Test 3: automatisches Speichern	Teste 3: gravação automática
+Valori salvati ad ogni modifica. Correzione schermo ancora disattivata.	Settings saved after each change. Display correction remains disabled.	Réglages enregistrés après chaque modification. Correction de l’écran toujours désactivée.	Ajustes guardados tras cada cambio. La corrección de pantalla sigue desactivada.	Einstellungen nach jeder Änderung gespeichert. Displaykorrektur bleibt deaktiviert.	Definições guardadas após cada alteração. Correção do ecrã ainda desativada.
+Test 2: kernel senza display	Test 2: kernel without display access	Test 2 : noyau sans accès à l’écran	Prueba 2: kernel sin acceso a pantalla	Test 2: Kernel ohne Displayzugriff	Teste 2: kernel sem acesso ao ecrã
+Cambia prima i valori; salva solo dopo aver verificato che il menu funziona.	Change values first; save only after verifying that the menu works.	Modifiez d’abord les valeurs ; enregistrez seulement après avoir vérifié le menu.	Cambia primero los valores; guarda solo tras verificar que funciona el menú.	Zuerst Werte ändern; erst speichern, wenn das Menü funktioniert.	Altere primeiro os valores; guarde apenas após verificar o menu.
+Diagnostica: solo RAM	Diagnostics: RAM only	Diagnostic : RAM uniquement	Diagnóstico: solo RAM	Diagnose: nur RAM	Diagnóstico: apenas RAM
+Nessuna modifica allo schermo. I valori vengono azzerati alla chiusura delle Impostazioni.	No display changes. Values reset when Settings closes.	Aucune modification de l’écran. Valeurs réinitialisées à la fermeture des Paramètres.	Sin cambios en pantalla. Los valores se restablecen al cerrar Ajustes.	Keine Displayänderung. Werte werden beim Schließen der Einstellungen zurückgesetzt.	Sem alterações no ecrã. Os valores são repostos ao fechar as Definições.
+Attiva calibrazione (sperimentale)	Enable calibration (experimental)	Activer le calibrage (expérimental)	Activar calibración (experimental)	Kalibrierung aktivieren (experimentell)	Ativar calibração (experimental)
+Si disattiva a ogni riavvio.	Disabled after every reboot.	Désactivé à chaque redémarrage.	Se desactiva al reiniciar.	Nach jedem Neustart deaktiviert.	Desativada após cada reinício.
+Stato (sola lettura)	Status (read only)	État (lecture seule)	Estado (solo lectura)	Status (schreibgeschützt)	Estado (só de leitura)
+Hardware non supportato	Unsupported hardware	Matériel non pris en charge	Hardware no compatible	Hardware nicht unterstützt	Hardware não suportado
+Lo stato viene aggiornato riaprendo il menu.	Reopen the menu to refresh the status.	Rouvrez le menu pour actualiser l’état.	Vuelve a abrir el menú para actualizar el estado.	Menü erneut öffnen, um den Status zu aktualisieren.	Reabra o menu para atualizar o estado.
+Inversione colori	Invert colors	Inverser les couleurs	Invertir colores	Farben invertieren	Inverter cores
+Inverte rispetto all'impostazione di accessibilita originale.	Inverts relative to the original accessibility setting.	Inverse les couleurs par rapport au réglage d’accessibilité d’origine.	Invierte los colores respecto al ajuste de accesibilidad original.	Invertiert relativ zur ursprünglichen Barrierefreiheitseinstellung.	Inverte em relação à definição de acessibilidade original.
+Gamma - solo anteprima	Gamma - preview only	Gamma - aperçu uniquement	Gamma - solo vista previa	Gamma - nur Vorschau	Gama - apenas pré-visualização
+Usata nella schermata test, non applicata ai giochi.	Used in the test screen, not applied to games.	Utilisé sur l’écran de test, pas dans les jeux.	Se usa en la pantalla de prueba, no en los juegos.	Nur im Testbild, nicht in Spielen angewendet.	Usada no ecrã de teste, não nos jogos.
+Scrittura su file in un thread separato. Riapri il menu per aggiornare lo stato.	Writes to a file in a separate thread. Reopen the menu to refresh the status.	Écriture dans un fichier via un thread séparé. Rouvrez le menu pour actualiser l’état.	Escribe en un archivo desde otro hilo. Vuelve a abrir el menú para actualizar el estado.	Schreibt in einem separaten Thread in eine Datei. Menü zur Statusaktualisierung erneut öffnen.	Escreve num ficheiro numa thread separada. Reabra o menu para atualizar o estado.
+Slider e schermate di calibrazione	Sliders and calibration patterns	Curseurs et mires de calibrage	Deslizadores y patrones de calibración	Regler und Kalibrierungstestbilder	Controlos deslizantes e padrões de calibração
+Annulla	Cancel	Annuler	Cancelar	Abbrechen	Cancelar
+Apri pannello visivo	Open visual panel	Ouvrir le panneau visuel	Abrir panel visual	Visuelles Bedienfeld öffnen	Abrir painel visual
+Richiede VitaDisplayCalibration.vpk	Requires VitaDisplayCalibration.vpk	Nécessite VitaDisplayCalibration.vpk	Requiere VitaDisplayCalibration.vpk	Erfordert VitaDisplayCalibration.vpk	Requer VitaDisplayCalibration.vpk
+Gamma di sistema non disponibile in questa build	System-wide gamma unavailable in this build	Gamma système indisponible dans cette version	Gamma global no disponible en esta versión	Systemweites Gamma in dieser Version nicht verfügbar	Gama do sistema indisponível nesta versão

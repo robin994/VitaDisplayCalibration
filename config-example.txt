@@ -1,0 +1,6 @@
+# Merge these lines into your existing taiHEN config.txt sections.
+# Do NOT replace your configuration file.
+*KERNEL
+ur0:tai/displaycalibration.skprx
+*NPXS10015
+ur0:tai/displaycalibration.suprx
