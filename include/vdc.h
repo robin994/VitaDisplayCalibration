@@ -58,6 +58,8 @@ int vdc_validate_value(int key, int value);
 int vdc_set_value(VdcConfig *cfg, int key, int value);
 int vdc_config_valid(const VdcConfig *cfg);
 void vdc_matrix(const VdcConfig *cfg, VdcMatrix *out);
+/* A scheduled temperature may use finer steps than the native menu. */
+void vdc_matrix_temperature(const VdcConfig *cfg, VdcMatrix *out, int temperature);
 uint32_t vdc_csc_encode(int32_t value);
 int32_t vdc_csc_decode(uint32_t value);
 int vdc_csc_baseline(const uint32_t matrix[9]);

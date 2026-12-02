@@ -131,7 +131,7 @@ static const int16_t cosine[73] = {
     1736,   872,   0,     -872,  -1736, -2588, -3420, -4226, -5000, -5736, -6428, -7071, -7660,
     -8192,  -8660, -9063, -9397, -9659, -9848, -9962, -10000};
 
-void vdc_matrix(const VdcConfig *cfg, VdcMatrix *out) {
+void vdc_matrix_temperature(const VdcConfig *cfg, VdcMatrix *out, int temperature) {
     const int32_t luma[3] = {2126, 7152, 722};
     VdcConfig fallback;
     if (!vdc_config_valid(cfg)) {
@@ -146,8 +146,13 @@ void vdc_matrix(const VdcConfig *cfg, VdcMatrix *out) {
     int i = (p[VDC_HUE] + 180) / 5;
     int32_t s = sine[i], c = cosine[i];
     int32_t gain[3];
+    int temp = temperature >= 3000 && temperature <= 10000 ? temperature : p[VDC_TEMP];
+    int index = (temp - 3000) / 250, fraction = (temp - 3000) % 250;
     for (int row = 0; row < 3; row++) {
-        gain[row] = mul(whitepoint[(p[VDC_TEMP] - 3000) / 250][row], p[VDC_RED + row] * 100);
+        int32_t white = whitepoint[index][row];
+        if (fraction)
+            white += (whitepoint[index + 1][row] - white) * fraction / 250;
+        gain[row] = mul(white, p[VDC_RED + row] * 100);
         gain[row] = mul(gain[row], p[VDC_CONTRAST] * 100);
     }
     gain[0] = mul(gain[0], VDC_Q - p[VDC_TINT] * 25);
@@ -173,6 +178,10 @@ void vdc_matrix(const VdcConfig *cfg, VdcMatrix *out) {
     /* Exact row sum for neutral gray, despite fixed-point roundoff. */
     for (int row = 0; row < 3; row++)
         out->v[row][row] += gain[row] - out->v[row][0] - out->v[row][1] - out->v[row][2];
+}
+
+void vdc_matrix(const VdcConfig *cfg, VdcMatrix *out) {
+    vdc_matrix_temperature(cfg, out, 0);
 }
 
 uint32_t vdc_csc_encode(int32_t value) {

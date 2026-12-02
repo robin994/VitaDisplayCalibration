@@ -1,0 +1,7 @@
+#ifndef TEST_MODULEMGR_H
+#define TEST_MODULEMGR_H
+typedef unsigned SceSize;
+#define SCE_KERNEL_START_SUCCESS 0
+#define SCE_KERNEL_START_FAILED 1
+#define SCE_KERNEL_STOP_SUCCESS 0
+#endif

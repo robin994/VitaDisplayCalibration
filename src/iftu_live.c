@@ -1,6 +1,27 @@
 #include "iftu_live.h"
 #include <psp2kern/kernel/sysmem.h>
 #include <psp2kern/display.h>
+#ifdef VDC_SUITE
+#include <psp2kern/kernel/threadmgr.h>
+
+/* A scheduled update must not wait forever for a sleeping display. */
+static int wait_active_vblank(void) {
+    int before = ksceDisplayGetVcountInternal(0);
+    if (before < 0)
+        return 0;
+    for (int i = 0; i < 50; i++) {
+        ksceKernelDelayThread(1000);
+        if (ksceDisplayGetPrimaryHead() != 0)
+            return 0;
+        int now = ksceDisplayGetVcountInternal(0);
+        if (now < 0)
+            return 0;
+        if (now != before)
+            return 1;
+    }
+    return 0;
+}
+#endif
 
 static int read_plane(void *context, unsigned p, uint32_t out[VDC_CSC_REGS]) {
     const volatile uint32_t *r = (const volatile uint32_t *)context;
@@ -47,7 +68,7 @@ static int replace_plane(void *context, unsigned p, const uint32_t expected[VDC_
     return 0;
 }
 
-int vdc_live_hardware(VdcLiveState *s, const VdcConfig *cfg) {
+int vdc_live_hardware_temperature(VdcLiveState *s, const VdcConfig *cfg, int temperature) {
     int enable = cfg->values[VDC_ENABLE];
     if (!enable && !s->owned)
         return VDC_LIVE_OK;
@@ -65,8 +86,15 @@ int vdc_live_hardware(VdcLiveState *s, const VdcConfig *cfg) {
     void *base = 0;
     if (ksceKernelGetMemBlockBase(block, &base) >= 0 && base) {
         uint32_t target[VDC_CSC_REGS];
-        vdc_live_target(cfg, target);
-        if (ksceDisplayWaitVblankStartInternal(0) >= 0 && ksceDisplayGetPrimaryHead() == 0) {
+        vdc_live_target_temperature(cfg, target, temperature);
+#ifdef VDC_SUITE
+        if (!wait_active_vblank())
+            rc = VDC_LIVE_DEFERRED;
+        else
+#else
+        if (ksceDisplayWaitVblankStartInternal(0) >= 0 && ksceDisplayGetPrimaryHead() == 0)
+#endif
+        {
             const VdcLiveIo io = {base, read_plane, replace_plane};
             rc = vdc_live_transaction(s, &io, enable, target);
         }
@@ -74,7 +102,11 @@ int vdc_live_hardware(VdcLiveState *s, const VdcConfig *cfg) {
     int freed = ksceKernelFreeMemBlock(block);
     if (freed < 0 && rc == VDC_LIVE_OK)
         rc = VDC_LIVE_IO;
-    if (rc != VDC_LIVE_OK && s->owned)
+    if (rc != VDC_LIVE_OK && rc != VDC_LIVE_DEFERRED && s->owned)
         rc = VDC_LIVE_RESTORE_PENDING;
     return rc;
+}
+
+int vdc_live_hardware(VdcLiveState *s, const VdcConfig *cfg) {
+    return vdc_live_hardware_temperature(s, cfg, 0);
 }

@@ -1,6 +1,13 @@
 # Merge these lines into your existing taiHEN config.txt sections.
-# Do NOT replace your configuration file.
+# Do NOT replace your configuration file or create duplicate sections.
+# Remove old VDC entries and conflicting display plugins first.
 *KERNEL
-ur0:tai/displaycalibration.skprx
+ur0:tai/displaycalibration-auto.skprx
 *NPXS10015
-ur0:tai/displaycalibration.suprx
+ur0:tai/displaycalibration-auto.suprx
+
+# Optional Quick Menu: only after verifying core startup.
+# Copy the framework and resource/frontend files as described in README.
+# Uncomment/merge the framework entry if not already installed.
+# *main
+# ur0:tai/QuickMenuReborn.suprx

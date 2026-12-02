@@ -12,6 +12,17 @@
 #include "vdc.h"
 #include "layout.h"
 #include "menu_locale.h"
+#ifdef VDC_SUITE
+#include "suite.h"
+#endif
+#ifdef VDC_BOOT_READ_PROBE
+#include "boot_read.h"
+#endif
+#ifdef VDC_BOOT_AUTO
+#include "boot_auto.h"
+#include "boot_ready.h"
+#include "quick_menu_visibility.h"
+#endif
 #ifdef VDC_USER_PERSIST
 #include "user_persist.h"
 #endif
@@ -80,6 +91,51 @@ static void log_probe(int state) {
 }
 #endif
 static int backend_get(int key) {
+#ifdef VDC_BOOT_AUTO
+    if (key == VDC_QM_VISIBLE)
+        return VDC_VALUE_BIAS + (vdc_qm_visible() == 1);
+#endif
+#ifdef VDC_BOOT_AUTO
+    if (key == VDC_AUTO_READY_STATUS) {
+        static int previous = -1;
+        int result = vdcGet(key);
+        if (result != previous) {
+            trace("boot_ready_status", result - VDC_VALUE_BIAS,
+                  vdcGet(VDC_AUTO_READY_SAMPLES) - VDC_VALUE_BIAS);
+            previous = result;
+        }
+        return result;
+    }
+    if (key == VDC_AUTO_STATUS) {
+        static int previous = -1;
+        int result = vdcGet(key);
+        if (result != previous) {
+            trace("auto_status", result - VDC_VALUE_BIAS, 0);
+            previous = result;
+        }
+        return result;
+    }
+#endif
+#ifdef VDC_BOOT_READ_PROBE
+    if (key == VDC_BOOT_READ_STATUS) {
+        static int previous = -1;
+        int result = vdcGet(key);
+        if (result >= VDC_VALUE_BIAS && result != previous) {
+            int status = result - VDC_VALUE_BIAS;
+            trace("boot_read_status", status, vdcGet(VDC_BOOT_READ_SLOT) - VDC_VALUE_BIAS);
+            if (status == VDC_READ_OK || status == VDC_READ_ERROR) {
+                trace("boot_read_sequence", vdcGet(VDC_BOOT_READ_SEQUENCE_LO) - VDC_VALUE_BIAS,
+                      vdcGet(VDC_BOOT_READ_SEQUENCE_HI) - VDC_VALUE_BIAS);
+                trace("boot_read_a", vdcGet(VDC_BOOT_READ_A_LO) - VDC_VALUE_BIAS,
+                      vdcGet(VDC_BOOT_READ_A_HI) - VDC_VALUE_BIAS);
+                trace("boot_read_b", vdcGet(VDC_BOOT_READ_B_LO) - VDC_VALUE_BIAS,
+                      vdcGet(VDC_BOOT_READ_B_HI) - VDC_VALUE_BIAS);
+            }
+            previous = result;
+        }
+        return result;
+    }
+#endif
 #ifdef VDC_IFTU_LIVE
     if (key == VDC_STATUS) {
         static int previous = -1, previous_reason = -1;
@@ -111,6 +167,23 @@ static int backend_get(int key) {
 }
 
 static int backend_set(int key, int value) {
+#ifdef VDC_BOOT_AUTO
+    if (key == VDC_QM_VISIBLE) {
+        int rc = vdc_qm_set_visible(value);
+        trace("quick_menu_visible", value, rc);
+        /* Like other native Settings writes, do not propagate an I/O failure
+         * into SceSettings. The next read returns actual persisted state. */
+        return 0;
+    }
+#endif
+#ifdef VDC_BOOT_AUTO
+    if (key == VDC_AUTO_STATUS || key == VDC_AUTO_READY_STATUS)
+        return 0;
+#endif
+#ifdef VDC_BOOT_READ_PROBE
+    if (key == VDC_BOOT_READ_STATUS)
+        return 0;
+#endif
     trace("set_enter", key, value);
 #ifdef VDC_IFTU_PROBE
     if (key == VDC_DIAG_PROBE_KEY) {
@@ -141,6 +214,26 @@ static int backend_set(int key, int value) {
 static int key_index(const char *name) {
     if (!name)
         return -1;
+#ifdef VDC_BOOT_AUTO
+    if (!sceClibStrcmp(name, "quick_menu_visible"))
+        return VDC_QM_VISIBLE;
+    if (!sceClibStrcmp(name, "startup_status"))
+        return VDC_AUTO_STATUS;
+    if (!sceClibStrcmp(name, "startup_ready"))
+        return VDC_AUTO_READY_STATUS;
+#endif
+#ifdef VDC_BOOT_READ_PROBE
+    if (!sceClibStrcmp(name, "boot_read_status"))
+        return VDC_BOOT_READ_STATUS;
+#endif
+#ifdef VDC_SUITE
+    if (!sceClibStrcmp(name, "brightness_mode"))
+        return VDC_BRIGHTNESS_MODE;
+    if (!sceClibStrcmp(name, "brightness_status"))
+        return VDC_BRIGHTNESS_STATUS;
+    if (!sceClibStrcmp(name, "saved_brightness"))
+        return VDC_SAVED_BRIGHTNESS;
+#endif
 #ifdef VDC_IFTU_PROBE
     if (!sceClibStrcmp(name, "probe_test"))
         return VDC_DIAG_PROBE_KEY;
@@ -296,6 +389,9 @@ int module_start(SceSize argc, const void *args) {
     (void)args;
 #ifdef VDC_MENU_DIAGNOSTIC
 #ifdef VDC_USER_PERSIST
+#ifdef VDC_SUITE
+    trace("suite_start", 0, 0);
+#endif
     if (vdc_user_init() < 0)
         return SCE_KERNEL_START_FAILED;
 #if defined(VDC_IFTU_LEVELS)
@@ -322,6 +418,9 @@ int module_start(SceSize argc, const void *args) {
         taiHookFunctionImport(&refs[0], "SceSettings", 0xCAE9ACE6, 0x2DCC4AFA, load_start);
     hook_ids[1] =
         taiHookFunctionImport(&refs[1], "SceSettings", 0xCAE9ACE6, 0x2415F8A4, stop_unload);
+#ifdef VDC_SUITE
+    trace("suite_loader_hooks", hook_ids[0], hook_ids[1]);
+#endif
     if (hook_ids[0] < 0 || hook_ids[1] < 0) {
         release(0);
         release(1);

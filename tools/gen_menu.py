@@ -7,7 +7,12 @@ import xml.etree.ElementTree as ET
 import sys
 
 out = Path(sys.argv[1])
-release = "--release" in sys.argv[2:]
+suite = "--suite" in sys.argv[2:]
+boot_auto = "--suite-boot-auto" in sys.argv[2:]
+boot_trial = "--suite-boot-trial" in sys.argv[2:]
+boot_read = "--suite-boot-read" in sys.argv[2:] or boot_trial or boot_auto
+manual = "--suite-manual" in sys.argv[2:] or boot_read
+release = "--release" in sys.argv[2:] or suite or manual
 iftu_levels = "--iftu-levels" in sys.argv[2:] or release
 iftu_live = "--iftu-live" in sys.argv[2:] or iftu_levels
 iftu_pulse = "--iftu-pulse" in sys.argv[2:]
@@ -85,11 +90,39 @@ if iftu_live:
         "label",
         id="vdc_diagnostic",
         title=(
-            "v0.1.0 (alpha)"
-            if release
-            else "Test 7: RGB e livelli avanzati" if iftu_levels else "Test 6: calibrazione RGB"
+            "v0.2.0 (alpha)"
+            if boot_auto
+            else (
+                "v0.2.0 (boot stable trial)"
+                if boot_trial
+                else (
+                    "v0.2.0 (boot read test)"
+                    if boot_read
+                    else (
+                        "v0.2.0 (manual test)"
+                        if manual
+                        else (
+                            "v0.2.0 (development)"
+                            if suite
+                            else (
+                                "v0.1.0 (alpha)"
+                                if release
+                                else (
+                                    "Test 7: RGB e livelli avanzati"
+                                    if iftu_levels
+                                    else "Test 6: calibrazione RGB"
+                                )
+                            )
+                        )
+                    )
+                )
+            )
         ),
-        description="Attivazione manuale. Non modificare la correzione Sony o altri plugin display durante il test. Disattiva prima della sospensione.",
+        description=(
+            "Build sperimentale. Disattiva le modifiche prima della sospensione."
+            if suite or manual
+            else "Attivazione manuale. Non modificare la correzione Sony o altri plugin display durante il test. Disattiva prima della sospensione."
+        ),
     )
     opts(
         "enable",
@@ -100,7 +133,15 @@ if iftu_live:
             (2, "Ripristina colori originali"),
             (3, "Riapplica valori"),
         ],
-        "Applica i valori salvati. Al riavvio resta disattivata.",
+        (
+            "Il profilo salvato viene riapplicato dopo l avvio. Disattiva temporaneamente o scegli Originale per i colori di fabbrica."
+            if boot_auto
+            else (
+                "Applica i valori salvati. Avvio automatico opzionale."
+                if suite
+                else "Applica i valori salvati. Al riavvio resta disattivata."
+            )
+        ),
     )
     opts(
         "status",
@@ -119,6 +160,130 @@ if iftu_live:
         ),
         "Sola lettura. Riapri il menu per aggiornare lo stato.",
     )
+    if boot_read:
+        opts(
+            "boot_read_status",
+            "Test lettura al riavvio",
+            [
+                (0, "In attesa"),
+                (1, "Lettura in corso"),
+                (2, "Configurazione valida"),
+                (3, "Errore configurazione"),
+            ],
+            "Sola lettura. Riapri il menu per aggiornare lo stato.",
+        )
+    if boot_auto:
+        toggle(
+            "quick_menu_visible",
+            "Mostra profili nel menu rapido",
+            "Mostra o nascondi il selettore dei profili nel menu del tasto PS. La calibrazione resta invariata. La modifica vale dalla prossima apertura del menu rapido.",
+        )
+        opts(
+            "startup_ready",
+            "Prontezza avvio",
+            list(
+                enumerate(
+                    [
+                        "In attesa",
+                        "API non disponibile",
+                        "Attesa SceShell",
+                        "Attesa display principale",
+                        "Attesa display attivo",
+                        "Verifica stabilita display",
+                        "Sistema e display stabili",
+                    ]
+                )
+            ),
+            "Sola lettura. Riapri il menu per aggiornare lo stato.",
+        )
+        opts(
+            "startup_status",
+            "Ripristino al riavvio",
+            list(
+                enumerate(
+                    [
+                        "In attesa",
+                        "Lettura in corso",
+                        "Colori originali",
+                        "In applicazione",
+                        "Applicata",
+                        "Bloccata per sicurezza",
+                        "Errore configurazione",
+                        "Avvio saltato",
+                    ]
+                )
+            ),
+            "Ripristino automatico predefinito. In caso di errore il tentativo viene bloccato per sicurezza.",
+        )
+    if boot_trial:
+        opts(
+            "trial_ready",
+            "Prontezza avvio",
+            list(
+                enumerate(
+                    [
+                        "In attesa",
+                        "API non disponibile",
+                        "Attesa SceShell",
+                        "Attesa display principale",
+                        "Attesa display attivo",
+                        "Verifica stabilita display",
+                        "Sistema e display stabili",
+                    ]
+                )
+            ),
+            "Sola lettura. Riapri il menu per aggiornare lo stato.",
+        )
+        opts(
+            "trial_arm",
+            "Prova al prossimo riavvio",
+            [(0, "Disattivata"), (2, "Accetto il rischio e attivo")],
+            "ATTENZIONE: possibile blocco della console. Prova prima la calibrazione. Vale per un solo riavvio; le modifiche successive annullano il consenso.",
+        )
+        opts(
+            "trial_status",
+            "Stato prova avvio",
+            list(
+                enumerate(
+                    [
+                        "In attesa",
+                        "Lettura in corso",
+                        "Disattivata",
+                        "In applicazione",
+                        "Applicata",
+                        "Consenso consumato / blocco",
+                        "Errore configurazione",
+                        "Avvio saltato",
+                    ]
+                )
+            ),
+            "Sola lettura. Riapri il menu per aggiornare lo stato.",
+        )
+    if suite:
+        opts(
+            "auto_boot",
+            "Applica al riavvio",
+            [(0, "Disattivata"), (2, "Accetto il rischio e attivo")],
+            "ATTENZIONE: un errore al riavvio puo rendere lo schermo inutilizzabile. Prova prima la calibrazione. Tieni premuto L all'avvio o rimuovi i plugin via taiHEN per il recupero.",
+        )
+        opts(
+            "boot_status",
+            "Stato avvio automatico",
+            list(
+                enumerate(
+                    [
+                        "Pronto",
+                        "In attesa",
+                        "Applicata",
+                        "Bloccata per sicurezza",
+                        "Errore hardware",
+                        "Avvio saltato",
+                        "Consenso richiesto",
+                    ]
+                )
+            ),
+            "Sola lettura. Riapri il menu per aggiornare lo stato.",
+        )
 elif iftu_pulse:
     ET.SubElement(
         root,
@@ -294,6 +459,66 @@ if not diagnostic:
     ET.SubElement(
         root, "label", id="vdc_note", title="Gamma di sistema non disponibile in questa build"
     )
+if suite or manual:
+    ET.SubElement(root, "label", id="vdc_brightness_label", title="Luminosita hardware")
+    opts(
+        "brightness_mode",
+        "Luminosita estesa",
+        [(0, "Originale"), (1, "OLED: attenuazione nativa"), (2, "LCD: curva estesa")],
+        "Sperimentale. Non usare insieme a VitaBright. Disattiva prima della sospensione.",
+    )
+    opts(
+        "brightness_status",
+        "Stato luminosita",
+        list(
+            enumerate(
+                [
+                    "Disattivata",
+                    "In attesa",
+                    "Applicata",
+                    "Conflitto / non supportato",
+                    "Errore hardware",
+                    "Errore configurazione",
+                ]
+            )
+        ),
+        "Sola lettura. Riapri il menu per aggiornare lo stato.",
+    )
+    if manual:
+        opts(
+            "saved_brightness",
+            "Luminosita salvata",
+            [
+                (0, "Originale"),
+                (1, "OLED: attenuazione nativa"),
+                (2, "LCD: curva estesa"),
+                (3, "Riapplica valori"),
+            ],
+            "Preferenza salvata. Seleziona Riapplica valori per provarla; nessuna modifica automatica al riavvio.",
+        )
+if suite:
+    ET.SubElement(root, "label", id="vdc_night_label", title="Night Shift")
+    opts(
+        "night_mode",
+        "Modalita automatica",
+        [(0, "Disattivata"), (1, "Orari manuali"), (2, "Alba e tramonto")],
+        "Attiva la calibrazione per usare Night Shift. La temperatura manuale resta salvata.",
+    )
+    opts("day_temp", "Temperatura diurna", nums(3000, 10000, 250, " K"))
+    opts("night_temp", "Temperatura notturna", nums(3000, 10000, 250, " K"))
+    times = [(v, f"{v//60:02d}:{v%60:02d}") for v in range(0, 1440, 15)]
+    opts("sunrise", "Inizio giorno", times)
+    opts("sunset", "Inizio notte", times)
+    opts("transition", "Durata transizione", nums(15, 120, 15, " min"))
+    opts("latitude", "Latitudine (nord +)", nums(-85, 85, 5, " deg"))
+    opts("longitude", "Longitudine (est +)", nums(-180, 180, 5, " deg"))
+    opts(
+        "effective_temp",
+        "Temperatura effettiva (circa)",
+        nums(3000, 10000, 250, " K"),
+        "Sola lettura. Riapri il menu per aggiornare lo stato.",
+    )
+
 LOCALES = ("it", "en", "fr", "es", "de", "pt")
 catalog = {}
 for line in (
@@ -316,7 +541,15 @@ def fragment(locale):
             value = node.attrib[attr]
             # Numeric choices are language-independent; their IDs, registry
             # keys, and numeric values never change during localization.
-            if value == "v0.1.0 (alpha)" or re.fullmatch(r"-?\d+(?:\.\d+)?(?: K|%| deg)?", value):
+            if value in (
+                "v0.1.0 (alpha)",
+                "v0.2.0 (development)",
+                "v0.2.0 (manual test)",
+                "v0.2.0 (boot read test)",
+                "v0.2.0 (boot trial)",
+                "v0.2.0 (boot stable trial)",
+                "v0.2.0 (alpha)",
+            ) or re.fullmatch(r"(?:-?\d+(?:\.\d+)?(?: K|%| deg| min)?|\d{2}:\d{2})", value):
                 continue
             if value not in catalog:
                 raise ValueError(f"Missing translation: {value}")

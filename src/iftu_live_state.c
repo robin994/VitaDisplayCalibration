@@ -16,9 +16,10 @@ static void copy(uint32_t *d, const uint32_t *s) {
         d[i] = s[i];
 }
 
-void vdc_live_target(const VdcConfig *cfg, uint32_t out[VDC_CSC_REGS]) {
+void vdc_live_target_temperature(const VdcConfig *cfg, uint32_t out[VDC_CSC_REGS],
+                                 int temperature) {
     VdcMatrix m;
-    vdc_matrix(cfg, &m);
+    vdc_matrix_temperature(cfg, &m, temperature);
     copy(out, identity);
 #ifdef VDC_IFTU_LEVELS
     vdc_compose_state(&m, identity, out);
@@ -27,6 +28,10 @@ void vdc_live_target(const VdcConfig *cfg, uint32_t out[VDC_CSC_REGS]) {
      * The offset/clamp controls are retained in storage, not applied yet. */
     vdc_compose_csc(&m, identity + 2, out + 2);
 #endif
+}
+
+void vdc_live_target(const VdcConfig *cfg, uint32_t out[VDC_CSC_REGS]) {
+    vdc_live_target_temperature(cfg, out, 0);
 }
 
 int vdc_live_target_valid(const uint32_t target[VDC_CSC_REGS]) {
