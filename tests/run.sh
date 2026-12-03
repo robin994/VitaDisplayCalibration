@@ -40,3 +40,9 @@ ${CC:-cc} -std=c99 -O2 -Wall -Wextra -Werror -Iinclude -Itests/mocks src/quick_m
 build-host/test_quick_menu_visibility
 ${CC:-cc} -std=c99 -O2 -Wall -Wextra -Werror -DVDC_QM_HOST_TEST -Iinclude -Itests/mocks src/quick_menu.c tests/test_quick_menu_ui.c -o build-host/test_quick_menu_ui
 build-host/test_quick_menu_ui
+${CC:-cc} -std=c99 -O2 -Wall -Wextra -Werror -Iinclude src/power_lifecycle.c tests/test_power_lifecycle.c -o build-host/test_power_lifecycle
+build-host/test_power_lifecycle
+${CC:-cc} -std=c99 -O2 -Wall -Wextra -Werror -DVDC_SUITE -DVDC_IFTU_LEVELS -DVDC_POWER_HOST_TEST -Iinclude -Itests/mocks src/calibration.c src/iftu_live_state.c src/iftu_live.c src/power_lifecycle.c src/power_gate.c tests/test_power_gate.c -o build-host/test_power_gate
+build-host/test_power_gate resolve
+build-host/test_power_gate hook
+build-host/test_power_gate

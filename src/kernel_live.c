@@ -8,7 +8,9 @@
 #ifdef VDC_SUITE
 #include "suite.h"
 #include "brightness.h"
+#include "power_lifecycle.h"
 static int brightness_mode, brightness_pending, brightness_status;
+static unsigned power_resumes;
 #endif
 static VdcConfig cfg;
 static VdcLiveState hardware;
@@ -91,13 +93,23 @@ static int resolve_storage(void) {
 }
 
 static int sample_readiness(VdcBootReady *r) {
+    uint32_t epoch = vdc_power_snapshot();
+    if (VDC_POWER_PHASE(epoch) != VDC_POWER_ACTIVE) {
+        vdc_ready_reset(r, VDC_READY_WAIT);
+        return 0;
+    }
     if (!resolve_readiness()) {
         vdc_ready_reset(r, VDC_READY_NO_EXPORT);
         return 0;
     }
     int shell = shell_pid_fn();
     int head = ksceDisplayGetPrimaryHead();
-    return vdc_ready_sample(r, shell, head, head == 0 ? ksceDisplayGetVcountInternal(0) : -1);
+    int count = head == 0 && vdc_power_snapshot() == epoch ? ksceDisplayGetVcountInternal(0) : -1;
+    if (vdc_power_snapshot() != epoch) {
+        vdc_ready_reset(r, VDC_READY_WAIT);
+        return 0;
+    }
+    return vdc_ready_sample(r, shell, head, count);
 }
 
 /* Small best-effort report, separate from the durable safety marker. No
@@ -107,7 +119,7 @@ static void report_auto(int phase, int detail, int status, int enabled) {
     auto_report.detail = detail;
     auto_report.status = status;
     auto_report.enabled = enabled;
-    if (!io_write_fn)
+    if (!io_write_fn || !vdc_power_active())
         return;
     SceUID fd = ksceIoOpen(VDC_AUTO_REPORT, SCE_O_WRONLY | SCE_O_CREAT | SCE_O_TRUNC, 0666);
     if (fd >= 0) {
@@ -117,6 +129,8 @@ static void report_auto(int phase, int detail, int status, int enabled) {
 }
 
 static int create_auto_guard(const char *path, const VdcSuiteRecord *record) {
+    if (!vdc_power_active())
+        return -1;
     report_auto(VDC_AUTO_PHASE_GUARD_OPEN, 0, VDC_AUTO_CHECK, 0);
     SceUID fd = ksceIoOpen(path, SCE_O_WRONLY | SCE_O_CREAT | SCE_O_EXCL, 0666);
     if (fd < 0)
@@ -137,7 +151,7 @@ static int create_auto_guard(const char *path, const VdcSuiteRecord *record) {
 }
 
 static int remove_auto_guard(const char *path) {
-    return io_remove_fn(path);
+    return vdc_power_active() ? io_remove_fn(path) : -1;
 }
 
 static const VdcAutoIo auto_io = {read_record_path, create_auto_guard, remove_auto_guard};
@@ -216,7 +230,7 @@ static int quick_load_custom(VdcSuiteRecord *r, int *slot) {
 /* The single worker owns this transaction. Settings edits are excluded by
  * the narrow BEGIN/END gate. Never overwrite the newest valid slot. */
 static int quick_save_record(const char *path, const VdcSuiteRecord *r) {
-    if (!vdc_suite_record_valid(r) || !io_write_fn || !io_sync_fn)
+    if (!vdc_power_active() || !vdc_suite_record_valid(r) || !io_write_fn || !io_sync_fn)
         return -1;
     SceUID fd = ksceIoOpen(path, SCE_O_WRONLY | SCE_O_CREAT | SCE_O_TRUNC, 0666);
     if (fd < 0)
@@ -243,6 +257,11 @@ static QuickResult quick_apply(int profile, const VdcConfig *current) {
     result.status = VDC_QUICK_ERROR;
     result.request = *current;
     result.hardware_result = VDC_LIVE_OK;
+    uint32_t epoch = vdc_power_snapshot();
+    if (VDC_POWER_PHASE(epoch) != VDC_POWER_ACTIVE) {
+        result.status = VDC_QUICK_PENDING;
+        return result;
+    }
     VdcSuiteRecord saved, custom;
     int slot, custom_slot;
     int rc = load_auto_record(&saved, &slot);
@@ -285,18 +304,35 @@ static QuickResult quick_apply(int profile, const VdcConfig *current) {
             return result;
         }
     }
-    if (!vdc_panel_active())
+    if (!vdc_panel_active()) {
+        if (vdc_power_snapshot() != epoch)
+            result.status = VDC_QUICK_PENDING;
         return result;
+    }
     result.touched = 1;
     result.hardware_result = vdc_live_hardware(&hardware, &result.request);
+    if (result.hardware_result == VDC_LIVE_DEFERRED) {
+        result.touched = 0;
+        if (vdc_power_snapshot() != epoch)
+            result.status = VDC_QUICK_PENDING;
+        return result;
+    }
     if (result.hardware_result != VDC_LIVE_OK)
         return result;
+    /* If suspend began after a successful hardware update, keep the request
+     * queued until wake so the selected profile can still be saved. */
+    if (vdc_power_snapshot() != epoch) {
+        result.status = VDC_QUICK_PENDING;
+        return result;
+    }
     VdcSuiteRecord next;
     saved.prefs.auto_boot = 0;
     vdc_suite_record_make(&next, saved.sequence + 1, &result.request, &saved.prefs);
     result.status = quick_save_record(main_paths[slot == 0 ? 1 : 0], &next) == 0
                         ? VDC_QUICK_APPLIED
                         : VDC_QUICK_SAVE_ERROR;
+    if (result.status == VDC_QUICK_SAVE_ERROR && vdc_power_snapshot() != epoch)
+        result.status = VDC_QUICK_PENDING;
     return result;
 }
 #endif
@@ -356,6 +392,12 @@ int vdcGet(int key) {
                     result = VDC_VALUE_BIAS + brightness_mode;
                 else if (key == VDC_BRIGHTNESS_STATUS)
                     result = VDC_VALUE_BIAS + brightness_status;
+                else if (key == VDC_POWER_STATUS_KEY)
+                    result = VDC_VALUE_BIAS + VDC_POWER_PHASE(vdc_power_snapshot());
+                else if (key == VDC_POWER_GENERATION_KEY)
+                    result = VDC_VALUE_BIAS + (VDC_POWER_GENERATION(vdc_power_snapshot()) & 0x7fff);
+                else if (key == VDC_POWER_RESUMES_KEY)
+                    result = VDC_VALUE_BIAS + (power_resumes & 0x7fff);
                 else
 #endif
                     if (key == VDC_LIVE_REASON_KEY)
@@ -381,8 +423,9 @@ int vdcSet(int key, int value) {
     if ((role || quick) && ksceKernelLockMutex(lock, 1, 0) >= 0) {
         if (quick) {
             if (!stop && !settings_editing && !quick_running && !quick_queued && !busy &&
-                !pending && !brightness_pending && auto_status != VDC_AUTO_CHECK &&
-                auto_status != VDC_AUTO_APPLY && vdc_validate_value(VDC_PROFILE, value)) {
+                !pending && !brightness_pending && vdc_power_active() &&
+                auto_status != VDC_AUTO_CHECK && auto_status != VDC_AUTO_APPLY &&
+                vdc_validate_value(VDC_PROFILE, value)) {
                 auto_cancelled = 1;
                 if (auto_status == VDC_AUTO_WAIT)
                     auto_status = VDC_AUTO_SKIPPED;
@@ -446,16 +489,95 @@ int vdcSet(int key, int value) {
 static int worker(SceSize args, void *argp) {
     (void)args;
     (void)argp;
+#ifdef VDC_SUITE
+    VdcPowerSettle settle = {0};
+    /* Let the boot-time plugin loader finish its immediate work before
+     * attempting to resolve and install the native event hook. */
+    ksceKernelDelayThread(1000000);
+    (void)vdc_power_install();
+    uint32_t last_active_power = vdc_power_snapshot();
+    if (ksceKernelLockMutex(lock, 1, 0) < 0)
+        return -1;
+    busy = 0;
+    ksceKernelUnlockMutex(lock, 1);
+#endif
 #ifdef VDC_BOOT_READ_PROBE
     unsigned ticks = 0;
 #endif
 #ifdef VDC_BOOT_AUTO
     unsigned ready_ticks = 0;
+    int auto_inflight = 0;
+    VdcSuiteRecord inflight_saved;
+    VdcConfig inflight_request;
+    int inflight_shell = -1;
 #endif
     for (;;) {
+#ifdef VDC_SUITE
+        int power_ready = vdc_power_poll(&settle);
+        uint32_t power_word = vdc_power_snapshot();
+        if (!power_ready || VDC_POWER_PHASE(power_word) != VDC_POWER_ACTIVE) {
+            if (ksceKernelLockMutex(lock, 1, 0) < 0)
+                return -1;
+            int quit = stop;
+            if (VDC_POWER_PHASE(power_word) == VDC_POWER_UNAVAILABLE) {
+                /* Missing export/hook must never silently fall back to raw
+                 * display access. Settings can still show diagnostics. */
+                if (cfg.values[VDC_ENABLE] || pending)
+                    cfg.values[VDC_STATUS] = VDC_HW_ERROR;
+                cfg.values[VDC_ENABLE] = 0;
+                pending = 0;
+                if (brightness_pending)
+                    brightness_status = VDC_HW_ERROR;
+                brightness_pending = brightness_mode = 0;
+#ifdef VDC_BOOT_AUTO
+                if (auto_status == VDC_AUTO_WAIT)
+                    auto_status = VDC_AUTO_ERROR;
+#endif
+            } else if (cfg.values[VDC_ENABLE] || hardware.owned) {
+                cfg.values[VDC_STATUS] = VDC_PENDING;
+            }
+#ifdef VDC_BOOT_AUTO
+            ready_ticks = 0;
+            if (auto_status == VDC_AUTO_WAIT)
+                vdc_ready_reset(&auto_ready, VDC_READY_WAIT);
+#endif
+            ksceKernelUnlockMutex(lock, 1);
+            if (quit)
+                break;
+            ksceKernelDelayThread(VDC_POWER_PHASE(power_word) == VDC_POWER_SETTLING ? 50000
+                                                                                    : 250000);
+            continue;
+        }
+#endif
         VdcConfig request;
         if (ksceKernelLockMutex(lock, 1, 0) < 0)
             return -1;
+#ifdef VDC_SUITE
+        /* One reapply per completed power generation, using the current RAM
+         * request. Preserve ownership: the stock driver may have kept or
+         * reset either plane. Never reload disk over a newer manual edit. */
+        if (VDC_POWER_GENERATION(power_word) != VDC_POWER_GENERATION(last_active_power)) {
+            power_resumes++;
+            if (vdc_power_needs_restore(last_active_power, power_word, cfg.values[VDC_ENABLE],
+                                        hardware.owned)
+#ifdef VDC_BOOT_AUTO
+                && !auto_inflight
+#endif
+#ifdef VDC_QUICK_API
+                && !quick_queued
+#endif
+            ) {
+                pending = 1;
+                cfg.values[VDC_STATUS] = VDC_PENDING;
+            }
+#ifdef VDC_BOOT_AUTO
+            ready_ticks = 0;
+            if (auto_status == VDC_AUTO_WAIT)
+                vdc_ready_reset(&auto_ready, VDC_READY_WAIT);
+#endif
+        }
+        last_active_power = power_word;
+#endif
         int quit = stop, run = pending;
 #ifdef VDC_SUITE
         int b_run = brightness_pending, b_request = brightness_mode;
@@ -497,6 +619,9 @@ static int worker(SceSize args, void *argp) {
 #endif
 #ifdef VDC_BOOT_AUTO
         int trial = 0;
+        int continue_auto = !quit && auto_inflight && !busy;
+        if (continue_auto)
+            busy = 1;
         VdcBootReady sample = auto_ready;
         int can_sample = !quit && ticks >= VDC_READY_MIN_TICKS && !busy && !auto_cancelled &&
                          auto_status == VDC_AUTO_WAIT &&
@@ -533,10 +658,15 @@ static int worker(SceSize args, void *argp) {
 #ifdef VDC_QUICK_API
         if (quick_run) {
             QuickResult qr = quick_apply(profile, &quick_current);
+            if (!qr.touched && qr.status != VDC_QUICK_APPLIED && vdc_power_snapshot() != power_word)
+                qr.status = VDC_QUICK_PENDING;
             if (ksceKernelLockMutex(lock, 1, 0) < 0)
                 return -1;
             quick_status = qr.status;
-            quick_custom_available = qr.custom_available;
+            if (qr.status == VDC_QUICK_PENDING)
+                quick_queued = 1;
+            else
+                quick_custom_available = qr.custom_available;
             if (qr.touched) {
                 reason = qr.hardware_result;
                 if (qr.hardware_result == VDC_LIVE_OK) {
@@ -560,7 +690,8 @@ static int worker(SceSize args, void *argp) {
             if (ksceKernelLockMutex(lock, 1, 0) < 0)
                 return -1;
             auto_ready = sample;
-            if (ready && !stop && !auto_cancelled && !pending &&
+            if (ready && vdc_power_snapshot() == power_word && !stop && !auto_cancelled &&
+                !pending &&
 #ifdef VDC_QUICK_API
                 !settings_editing &&
 #endif
@@ -611,8 +742,9 @@ static int worker(SceSize args, void *argp) {
                         report_auto(rc == VDC_AUTO_APPLY ? VDC_AUTO_PHASE_GUARD_OK
                                                          : VDC_AUTO_PHASE_GUARD_ERROR,
                                     detail, rc, 0);
-                        if (rc == VDC_AUTO_APPLY &&
-                            (shell_pid_fn() != sample.pid || !vdc_panel_active())) {
+                        if (rc == VDC_AUTO_APPLY && vdc_power_active() &&
+                            (shell_pid_fn() != sample.pid || !vdc_panel_active()) &&
+                            vdc_power_active()) {
                             /* No hardware has been touched. A successful
                              * guard release allows another readiness check. */
                             detail = vdc_auto_finish(&auto_io, &saved);
@@ -632,55 +764,79 @@ static int worker(SceSize args, void *argp) {
             if (rc == VDC_AUTO_APPLY) {
                 cfg = boot_request;
                 cfg.values[VDC_STATUS] = VDC_PENDING;
+                inflight_saved = saved;
+                inflight_request = boot_request;
+                inflight_shell = sample.pid;
+                auto_inflight = continue_auto = 1;
             } else
                 busy = 0;
             ksceKernelUnlockMutex(lock, 1);
-            if (rc == VDC_AUTO_APPLY) {
-                report_auto(VDC_AUTO_PHASE_APPLY, 0, VDC_AUTO_APPLY, 0);
-                int applied = vdc_live_hardware(&hardware, &boot_request);
-                report_auto(VDC_AUTO_PHASE_HW_RESULT, applied, VDC_AUTO_APPLY,
-                            applied == VDC_LIVE_OK);
-                /* Recheck the guarded transaction after the OS has had time
-                 * to settle. If the OS restored exact identity, the existing
-                 * ownership checks allow one safe reapplication. Foreign CSC
-                 * state is never overwritten. Keep the guard on failure. */
-                if (applied == VDC_LIVE_OK) {
-                    ksceKernelDelayThread(2000000);
-                    if (shell_pid_fn() == sample.pid && vdc_panel_active()) {
-                        applied = vdc_live_hardware(&hardware, &boot_request);
-                        report_auto(VDC_AUTO_PHASE_RECHECK, applied, VDC_AUTO_APPLY,
-                                    applied == VDC_LIVE_OK);
-                    } else
-                        applied = VDC_LIVE_DEFERRED;
+        }
+        if (continue_auto) {
+            uint32_t epoch = vdc_power_snapshot();
+            int applied = VDC_LIVE_DEFERRED;
+            if (VDC_POWER_PHASE(epoch) == VDC_POWER_ACTIVE) {
+                if (shell_pid_fn() != inflight_shell) {
+                    applied = VDC_LIVE_FOREIGN;
+                } else if (vdc_panel_active()) {
+                    report_auto(VDC_AUTO_PHASE_APPLY, 0, VDC_AUTO_APPLY, 0);
+                    applied = vdc_live_hardware(&hardware, &inflight_request);
+                    report_auto(VDC_AUTO_PHASE_HW_RESULT, applied, VDC_AUTO_APPLY,
+                                applied == VDC_LIVE_OK);
+                    if (applied == VDC_LIVE_OK && vdc_power_snapshot() == epoch) {
+                        ksceKernelDelayThread(2000000);
+                        if (vdc_power_snapshot() == epoch && shell_pid_fn() == inflight_shell &&
+                            vdc_panel_active()) {
+                            applied = vdc_live_hardware(&hardware, &inflight_request);
+                            report_auto(VDC_AUTO_PHASE_RECHECK, applied, VDC_AUTO_APPLY,
+                                        applied == VDC_LIVE_OK);
+                        } else
+                            applied = VDC_LIVE_DEFERRED;
+                    }
                 }
-                int cleared = -1;
-                if (applied == VDC_LIVE_OK) {
-                    report_auto(VDC_AUTO_PHASE_CLEAR, 0, VDC_AUTO_APPLY, 1);
-                    cleared = vdc_auto_finish(&auto_io, &saved);
-                }
+            }
+            /* A power transition is not a hardware failure. Leave the durable
+             * boot guard and RAM request in place, continue only after wake.
+             * Actual I/O/foreign state failures still fail closed. */
+            if ((applied == VDC_LIVE_OK || applied == VDC_LIVE_DEFERRED) &&
+                (VDC_POWER_PHASE(epoch) != VDC_POWER_ACTIVE || vdc_power_snapshot() != epoch)) {
                 if (ksceKernelLockMutex(lock, 1, 0) < 0)
                     return -1;
-                reason = applied;
-                if (applied != VDC_LIVE_OK) {
-                    cfg.values[VDC_ENABLE] = 0;
-                    /* Restore our owned planes when the display is active;
-                     * never retry the failed automatic activation. */
-                    pending = hardware.owned != 0;
-                    cfg.values[VDC_STATUS] =
-                        applied == VDC_LIVE_FOREIGN ? VDC_UNSUPPORTED : VDC_HW_ERROR;
-                    auto_status = VDC_AUTO_ERROR;
-                } else {
-                    cfg.values[VDC_STATUS] = VDC_APPLIED;
-                    auto_status = cleared == 0 ? VDC_AUTO_DONE : VDC_AUTO_BLOCKED;
-                }
-                int final_status = auto_status;
+                cfg.values[VDC_STATUS] = VDC_PENDING;
                 busy = 0;
                 ksceKernelUnlockMutex(lock, 1);
-                report_auto(final_status == VDC_AUTO_DONE ? VDC_AUTO_PHASE_DONE
-                                                          : VDC_AUTO_PHASE_ERROR,
-                            applied != VDC_LIVE_OK ? applied : cleared, final_status,
-                            applied == VDC_LIVE_OK);
+                ksceKernelDelayThread(50000);
+                continue;
             }
+            int cleared = -1;
+            if (applied == VDC_LIVE_OK) {
+                report_auto(VDC_AUTO_PHASE_CLEAR, 0, VDC_AUTO_APPLY, 1);
+                cleared = vdc_auto_finish(&auto_io, &inflight_saved);
+                /* Once clearing has been attempted, do not replay this
+                 * boot transaction: the marker may already be removed even
+                 * if readback was interrupted. The normal resume path will
+                 * preserve the applied RAM profile instead. */
+            }
+            if (ksceKernelLockMutex(lock, 1, 0) < 0)
+                return -1;
+            auto_inflight = 0;
+            reason = applied;
+            if (applied != VDC_LIVE_OK) {
+                cfg.values[VDC_ENABLE] = 0;
+                pending = hardware.owned != 0;
+                cfg.values[VDC_STATUS] =
+                    applied == VDC_LIVE_FOREIGN ? VDC_UNSUPPORTED : VDC_HW_ERROR;
+                auto_status = VDC_AUTO_ERROR;
+            } else {
+                cfg.values[VDC_STATUS] = VDC_APPLIED;
+                auto_status = cleared == 0 ? VDC_AUTO_DONE : VDC_AUTO_BLOCKED;
+            }
+            int final_status = auto_status;
+            busy = 0;
+            ksceKernelUnlockMutex(lock, 1);
+            report_auto(final_status == VDC_AUTO_DONE ? VDC_AUTO_PHASE_DONE : VDC_AUTO_PHASE_ERROR,
+                        applied != VDC_LIVE_OK ? applied : cleared, final_status,
+                        applied == VDC_LIVE_OK);
         }
 #endif
 #ifdef VDC_SUITE
@@ -727,7 +883,10 @@ static int worker(SceSize args, void *argp) {
             if (ksceKernelLockMutex(lock, 1, 0) < 0)
                 return -1;
             busy = 0;
-            if (!brightness_pending) {
+            if (rc == VDC_BRIGHTNESS_DEFERRED) {
+                brightness_pending = 1;
+                brightness_status = VDC_PENDING;
+            } else if (!brightness_pending) {
                 brightness_status = rc;
                 if (rc != VDC_APPLIED && rc != VDC_DISABLED)
                     brightness_mode = 0;
@@ -750,6 +909,9 @@ int module_start(SceSize args, const void *argp) {
     lock = ksceKernelCreateMutex("VdcLiveLock", 0, 0, 0);
     if (lock < 0)
         return SCE_KERNEL_START_FAILED;
+#ifdef VDC_SUITE
+    busy = 1;
+#endif
     thread = ksceKernelCreateThread("VdcLiveWorker", worker, 0x10000100, 0x4000, 0, 0, 0);
     if (thread < 0 || ksceKernelStartThread(thread, 0, 0) < 0) {
         if (thread >= 0)
@@ -765,7 +927,13 @@ int module_stop(SceSize args, const void *argp) {
     (void)argp;
     if (ksceKernelLockMutex(lock, 1, 0) < 0)
         return SCE_KERNEL_STOP_FAIL;
-    if (busy || pending || hardware.owned || cfg.values[VDC_ENABLE]
+    if (busy || pending || hardware.owned ||
+        cfg.values[VDC_ENABLE]
+#ifdef VDC_SUITE
+        /* A resident system-event hook is never removed during runtime:
+         * reboot to uninstall, avoiding a live trampoline/unload race. */
+        || vdc_power_installed()
+#endif
 #ifdef VDC_QUICK_API
         || quick_queued || quick_running || settings_editing
 #endif

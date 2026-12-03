@@ -1,10 +1,20 @@
-# VitaDisplayCalibration v0.2.0
+# VitaDisplayCalibration v0.2.1
 
 **Public alpha / pre-release — experimental display calibration for modified PS Vita systems.**
 
 Use a spare console and back up your active taiHEN configuration before installing. Know how to boot with plugins disabled. This release automatically restores the selected non-original color profile after startup; an interrupted or failed automatic application is blocked by a persistent safety marker. These precautions reduce risk, but do not guarantee recovery from every system or display failure.
 
-## What's new in v0.2.0
+## What's new in v0.2.1
+
+This alpha patch addresses [issue #1](https://github.com/robin994/VitaDisplayCalibration/issues/1): the loss of color calibration after waking from sleep and the reported intermittent shutdown when entering standby.
+
+- Gate direct CSC register transactions around native kernel suspend/resume events; leave the stock event dispatcher arguments and return values unchanged.
+- Reapply the current in-memory color profile after a successful resume and eight consecutive advancing vblank samples (nominally about two seconds of display settling). Original or temporarily disabled calibration stays disabled. Preserve the existing foreign-matrix checks and boot safety marker.
+- Defer interrupted color requests until the display is ready again; add power-lifecycle diagnostics to the existing Settings log. If the required system-event hook is unavailable, the color backend fails closed rather than falling back to unguarded register access.
+
+**Validation:** VitaSDK compilation and host regression tests, including simulated suspend/resume, passed. The candidate was installed on a spare Vita, but post-install physical standby results have not been independently confirmed. The intermittent shutdown is not yet confirmed fixed. This is a pre-release; the issue remains open for hardware feedback. Start with stock brightness and stop testing immediately after a shutdown, black screen or boot failure. No automatic brightness restoration is added.
+
+## Features introduced in v0.2.0
 
 - Automatic restore of the last selected color profile after SceShell and the handheld display have stabilized (nominal earliest application approximately 13 seconds after the kernel worker starts). No repeated consent or Settings visit is required. Original restores factory colors; disabling calibration temporarily does not disable automatic restoration of a non-original profile on the next boot.
 - Optional Quick Menu profile selector using QuickMenuReborn V2.5. Hold PS to open the menu, then use **− / +** to move through the profiles. The native separator and compact selector can be hidden using **Show profiles in Quick Menu** in Settings. The preference persists across reboots and takes effect the next time the menu opens. Hiding the selector does not disable calibration.
@@ -12,11 +22,13 @@ Use a spare console and back up your active taiHEN configuration before installi
 - Experimental manual brightness extensions: transient native OLED dim mode and reduced low-end LCD brightness curve on supported, signature-checked firmware. These are independent implementations, not a complete VitaBright replacement. No maximum-brightness override or custom OLED gamma/voltage LUT. Brightness preferences are saved but brightness is **not automatically reapplied at boot**; apply the saved preference manually.
 - Existing native Settings controls for temperature, hue, saturation, RGB gain contrast, RGB gains, tint, blue-light reduction, and bounded black/white levels and shadow lift. Six languages (English, Italian, French, Spanish, German, Portuguese); English fallback.
 
-Temperature values are estimates, not measured white points. Contrast is RGB gain, not midpoint-pivot contrast. The Night preset is a static color profile; scheduled Night Shift, automatic sunrise/sunset adjustment, continuous resume reapplication, and nonlinear gamma are not part of this release.
+Temperature values are estimates, not measured white points. Contrast is RGB gain, not midpoint-pivot contrast. The Night preset is a static color profile; scheduled Night Shift, automatic sunrise/sunset adjustment, continuous monitoring/reapplication during ordinary display changes, and nonlinear gamma are not part of this release.
 
 ## Install or upgrade
 
-Download [VitaDisplayCalibration-v0.2.0.zip](https://github.com/robin994/VitaDisplayCalibration/releases/tag/v0.2.0) and extract it. No VPK is needed.
+Download [VitaDisplayCalibration-v0.2.1.zip](https://github.com/robin994/VitaDisplayCalibration/releases/tag/v0.2.1) and extract it. No VPK is needed.
+
+If upgrading from v0.2.0, replace both matching core modules while the plugin is unloaded and reboot; do not overwrite loaded files or mix kernel and Settings versions. Using new filenames and updating only the existing VDC config entries is an alternative. The Quick Menu frontend is unchanged from the public v0.2.0 release and does not need to be reinstalled if already present. Saved profiles and visibility preferences are retained.
 
 1. Back up your active `tai/config.txt`. Check `ux0:tai/config.txt` if it exists; otherwise use `ur0:tai/config.txt`. Do not replace the entire file.
 2. Disable previous VitaDisplayCalibration entries and conflicting display plugins (including VitaBright when testing the experimental brightness controls). Leave unrelated plugins unchanged. Never load two VDC versions together.
@@ -55,13 +67,13 @@ The VDC Quick Menu frontend is loaded by the framework, not directly by taiHEN. 
 
 ## Recovery and uninstall
 
-Select Original to restore factory colors and keep them at the next boot. If the screen is abnormal, disable the plugin and reboot. On supported Ensō/taiHEN setups holding L during boot skips plugin loading. Use your normal forced shutdown/recovery procedure if necessary. Restore your backed-up config or remove only the two VDC entries, then reboot. Remove the VDC Quick Menu frontend before deleting the core binaries. Do not delete loaded modules or unrelated plugin entries.
+Select Original to restore factory colors and keep them at the next boot. If the screen is abnormal, disable the plugin and reboot. On supported Ensō/taiHEN setups holding L during boot skips plugin loading. Use your normal forced shutdown/recovery procedure if necessary. Restore your backed-up config or remove only the two VDC entries, then reboot. Remove the VDC Quick Menu frontend before deleting the core binaries. Runtime unloading of the installed kernel event hook is intentionally refused; disable the plugin in taiHEN and reboot to uninstall. Do not delete loaded modules or unrelated plugin entries.
 
-The automatic startup guard `ux0:data/vdc-auto-default.pending` is deliberately retained after a failed/interrupted transaction. Do not clear it blindly: disable the plugin, examine the diagnostic result and report the failure first. The best-effort binary startup result is `ux0:data/vdc-auto-default.result`; Settings logs are in `ux0:data/vdc-diagnostic.log`. Saved files (`vdc-suite-a.cfg` / `vdc-suite-b.cfg`, `vdc-custom-a.cfg` / `vdc-custom-b.cfg`, `vdc-quickmenu.hidden`, and legacy `vdc-test3-a.cfg` / `vdc-test3-b.cfg`) may be retained or removed separately after uninstalling.
+The automatic startup guard `ux0:data/vdc-auto-default.pending` is deliberately retained after a failed/interrupted transaction. Do not clear it blindly: disable the plugin, examine the diagnostic result and report the failure first. The best-effort binary startup result is `ux0:data/vdc-auto-default.result`; Settings logs are in `ux0:data/vdc-diagnostic.log`. The `power_lifecycle` line records phase (0 unavailable, 1 blocked, 2 settling, 3 active) and event generation; `power_resumes` records the number of completed power generations observed by the worker. Open Display calibration after a successful wake to refresh these diagnostics. Saved files (`vdc-suite-a.cfg` / `vdc-suite-b.cfg`, `vdc-custom-a.cfg` / `vdc-custom-b.cfg`, `vdc-quickmenu.hidden`, and legacy `vdc-test3-a.cfg` / `vdc-test3-b.cfg`) may be retained or removed separately after uninstalling.
 
 ## Validation and limitations
 
-Automatic color restore and the live Quick Menu selector have been exercised on a real handheld Vita. The final separator change is covered by host UI tests and VitaSDK compilation; verify the visual layout on hardware. Host tests also cover 7,056 level combinations, guarded CSC transactions, checksummed persistence, automatic startup, profile selection, visibility preferences, and six translations. These tests are not a guarantee of compatibility. Full PCH-1000/PCH-2000 coverage, other firmware combinations, concurrent plugins, suspend/resume and game transitions remain incompletely validated. PS TV/HDMI is not supported. Disable calibration before suspend/resume testing. Stop after any crash, black screen or incorrect restoration. Include model, firmware, other display plugins, exact reproduction steps and relevant diagnostic output when reporting bugs.
+Automatic color restore and the live Quick Menu selector have been exercised on a real handheld Vita. The final separator change is covered by host UI tests and VitaSDK compilation; verify the visual layout on hardware. Host tests also cover 7,056 level combinations, guarded CSC transactions, checksummed persistence, automatic startup, profile selection, visibility preferences, and six translations. These tests are not a guarantee of compatibility. Full PCH-1000/PCH-2000 coverage, other firmware combinations, concurrent plugins, suspend/resume and game transitions remain incompletely validated. PS TV/HDMI is not supported. For supervised suspend/resume testing of this patch, start with stock brightness on a spare console, choose a visible non-original profile, and check restoration after waking without opening Settings. Repeat short and long standby cycles. Stop after any shutdown, crash, black screen or incorrect restoration. Include model, firmware, other display plugins, exact reproduction steps and relevant diagnostic output when reporting bugs.
 
 ## Build from source
 
@@ -70,10 +82,10 @@ Install [VitaSDK](https://vitasdk.org/) with taiHEN stubs, Python 3 and CMake. T
 ```sh
 export VITASDK=/usr/local/vitasdk  # adjust to your installation
 sh tests/run.sh
-cmake -S . -B build-v0.2 -DCMAKE_BUILD_TYPE=Release \
+cmake -S . -B build-v0.2.1 -DCMAKE_BUILD_TYPE=Release \
   -DVDC_QUICK_MENU=ON -DVDC_QMR_SDK=/path/to/extracted/dev_pkg
-cmake --build build-v0.2 -j4
-sh tools/package_release.sh build-v0.2 /path/to/qmr-v2.5-assets
+cmake --build build-v0.2.1 -j4
+sh tools/package_release.sh build-v0.2.1 /path/to/qmr-v2.5-assets
 ```
 
 The two core binaries and the optional frontend are `displaycalibration-auto.skprx`, `displaycalibration-auto.suprx`, and `displaycalibration-quickmenu.suprx`. The packaging script produces a zip with checksums, configuration examples, documentation and the optional official framework. Older diagnostic sources and abandoned Night Shift/SceShell experiments are retained for development history, not built or packaged by default. To build the manual-only development suite set `-DVDC_BOOT_AUTO=OFF -DVDC_QUICK_API=OFF`; do not use old trial modules with the public release.

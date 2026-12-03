@@ -5,6 +5,7 @@
 #include <psp2kern/display.h>
 #include <taihen.h>
 #include "brightness.h"
+#include "power_lifecycle.h"
 
 int module_get_export_func(SceUID pid, const char *name, uint32_t library, uint32_t function,
                            uintptr_t *address);
@@ -18,14 +19,18 @@ static const volatile uint8_t *table;
 static uint8_t curve[VDC_LCD_LEVELS];
 
 int vdc_panel_active(void) {
-    if (ksceDisplayGetPrimaryHead() != 0)
+    uint32_t epoch = vdc_power_snapshot();
+    if (VDC_POWER_PHASE(epoch) != VDC_POWER_ACTIVE || ksceDisplayGetPrimaryHead() != 0)
         return 0;
     int before = ksceDisplayGetVcountInternal(0);
     if (before < 0)
         return 0;
     ksceKernelDelayThread(35000);
+    if (vdc_power_snapshot() != epoch)
+        return 0;
     int after = ksceDisplayGetVcountInternal(0);
-    return after >= 0 && before != after && ksceDisplayGetPrimaryHead() == 0;
+    return after >= 0 && before != after && ksceDisplayGetPrimaryHead() == 0 &&
+           vdc_power_snapshot() == epoch;
 }
 
 static int resolve_panel(tai_module_info_t *info) {
@@ -56,12 +61,16 @@ static int restore(void) {
     if (!owned_mode)
         return VDC_DISABLED;
     if (!vdc_panel_active())
-        return VDC_HW_ERROR;
+        return vdc_power_active() ? VDC_HW_ERROR : VDC_BRIGHTNESS_DEFERRED;
+    if (!vdc_power_active())
+        return VDC_BRIGHTNESS_DEFERRED;
     int raw = panel_get();
     if (raw < 1 || raw > 65536)
         return VDC_HW_ERROR;
     if (owned_mode == VDC_BRIGHTNESS_DIM) {
         /* A user/driver brightness change supersedes our transient request. */
+        if (!vdc_power_active())
+            return VDC_BRIGHTNESS_DEFERRED;
         if (raw == 1 && (panel_set((unsigned)original_level) < 0 || panel_get() != original_level))
             return VDC_HW_ERROR;
     } else {
@@ -73,6 +82,8 @@ static int restore(void) {
         injection = -1;
         owned_mode = 0;
         /* Do not turn the panel on if the driver reported an off level. */
+        if (!vdc_power_active())
+            return VDC_BRIGHTNESS_DEFERRED;
         return panel_set((unsigned)raw) < 0 ? VDC_HW_ERROR : VDC_DISABLED;
     }
     owned_mode = 0;
@@ -84,14 +95,18 @@ int vdc_brightness_owned(void) {
 }
 
 int vdc_brightness_apply(int mode) {
+    if (!vdc_power_active())
+        return VDC_BRIGHTNESS_DEFERRED;
     int rc = restore();
     if (rc != VDC_DISABLED || mode == VDC_BRIGHTNESS_STOCK)
         return rc;
     if (!vdc_panel_active())
-        return VDC_HW_ERROR;
+        return vdc_power_active() ? VDC_HW_ERROR : VDC_BRIGHTNESS_DEFERRED;
     tai_module_info_t info;
     if (resolve_panel(&info) < 0)
         return VDC_UNSUPPORTED;
+    if (!vdc_power_active())
+        return VDC_BRIGHTNESS_DEFERRED;
     int raw = panel_get();
     if (raw < 2 || raw > 65536)
         return VDC_UNSUPPORTED;
@@ -101,6 +116,8 @@ int vdc_brightness_apply(int mode) {
          * On LCD the extended curve is the meaningful below-minimum path. */
         if (panel_lcd)
             return VDC_UNSUPPORTED;
+        if (!vdc_power_active())
+            return VDC_BRIGHTNESS_DEFERRED;
         owned_mode = mode;
         if (panel_set(1) < 0 || panel_get() != 1) {
             (void)restore();
@@ -144,6 +161,8 @@ int vdc_brightness_apply(int mode) {
     if (!vdc_lcd_stock(found))
         return VDC_UNSUPPORTED;
     vdc_lcd_curve(curve);
+    if (!vdc_power_active())
+        return VDC_BRIGHTNESS_DEFERRED;
     injection = taiInjectDataForKernel(KERNEL_PID, info.modid, 0, off, curve, sizeof(curve));
     if (injection < 0)
         return VDC_HW_ERROR;
@@ -151,6 +170,8 @@ int vdc_brightness_apply(int mode) {
     for (unsigned i = 0; i < VDC_LCD_LEVELS; i++)
         if (table[i] != curve[i])
             return VDC_HW_ERROR;
+    if (!vdc_power_active())
+        return VDC_BRIGHTNESS_DEFERRED;
     if (panel_set((unsigned)raw) < 0) {
         (void)restore();
         return VDC_HW_ERROR;

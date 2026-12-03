@@ -1,12 +1,12 @@
 #!/bin/sh
-# Build directory must contain the three matching v0.2.0 modules.
+# Build directory must contain the three matching v0.2.1 modules.
 set -eu
 cd "$(dirname "$0")/.."
-build_dir=${1:-build-v0.2}
+build_dir=${1:-build-v0.2.1}
 qmr_dir=${2:-.refs/qmr-v2.5}
 case "$build_dir" in /*) ;; *) build_dir="$PWD/$build_dir" ;; esac
 case "$qmr_dir" in /*) ;; *) qmr_dir="$PWD/$qmr_dir" ;; esac
-stage=$(mktemp -d "$build_dir/release-v0.2.0.XXXXXX")
+stage=$(mktemp -d "$build_dir/release-v0.2.1.XXXXXX")
 trap 'rm -rf "$stage"' EXIT HUP INT TERM
 # Pin the official unmodified framework and resource used on the test device.
 (cd "$qmr_dir" && printf '%s\n' \
@@ -23,7 +23,7 @@ cp third_party/QuickMenuReborn/README.md "$stage/QuickMenuReborn/UPSTREAM.md"
 cd "$stage"
 find . -type f ! -name SHA256SUMS.txt | LC_ALL=C sort | while IFS= read -r p; do shasum -a 256 "${p#./}"; done > SHA256SUMS.txt
 shasum -a 256 -c SHA256SUMS.txt
-archive="$build_dir/VitaDisplayCalibration-v0.2.0.zip"
+archive="$build_dir/VitaDisplayCalibration-v0.2.1.zip"
 rm -f "$archive"
 zip -q -9 -r "$archive" .
 unzip -t "$archive"

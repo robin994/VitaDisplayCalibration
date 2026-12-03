@@ -3,21 +3,24 @@
 #include <psp2kern/display.h>
 #ifdef VDC_SUITE
 #include <psp2kern/kernel/threadmgr.h>
+#include "power_lifecycle.h"
 
 /* A scheduled update must not wait forever for a sleeping display. */
-static int wait_active_vblank(void) {
+static int wait_active_vblank(uint32_t epoch) {
+    if (vdc_power_snapshot() != epoch || VDC_POWER_PHASE(epoch) != VDC_POWER_ACTIVE)
+        return 0;
     int before = ksceDisplayGetVcountInternal(0);
     if (before < 0)
         return 0;
     for (int i = 0; i < 50; i++) {
         ksceKernelDelayThread(1000);
-        if (ksceDisplayGetPrimaryHead() != 0)
+        if (vdc_power_snapshot() != epoch || ksceDisplayGetPrimaryHead() != 0)
             return 0;
         int now = ksceDisplayGetVcountInternal(0);
         if (now < 0)
             return 0;
         if (now != before)
-            return 1;
+            return vdc_power_snapshot() == epoch;
     }
     return 0;
 }
@@ -25,8 +28,11 @@ static int wait_active_vblank(void) {
 
 static int read_plane(void *context, unsigned p, uint32_t out[VDC_CSC_REGS]) {
     const volatile uint32_t *r = (const volatile uint32_t *)context;
-    if (p >= 2 || ksceDisplayGetPrimaryHead() != 0 || !(r[0x2000 / 4] & 1u) ||
-        r[(p * 0x1000u + 0x100) / 4] != 1u)
+    if (p >= 2 ||
+#ifndef VDC_SUITE
+        ksceDisplayGetPrimaryHead() != 0 ||
+#endif
+        !(r[0x2000 / 4] & 1u) || r[(p * 0x1000u + 0x100) / 4] != 1u)
         return -1;
     unsigned off = (p * 0x1000u + 0x130) / 4;
     for (unsigned i = 0; i < VDC_CSC_REGS; i++)
@@ -64,7 +70,11 @@ static int replace_plane(void *context, unsigned p, const uint32_t expected[VDC_
         if (current[i] != target[i])
             r[off + i] = target[i];
 #endif
+#ifdef VDC_POWER_HOST_TEST
+    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+#else
     __asm__ volatile("dsb sy" ::: "memory");
+#endif
     return 0;
 }
 
@@ -72,6 +82,11 @@ int vdc_live_hardware_temperature(VdcLiveState *s, const VdcConfig *cfg, int tem
     int enable = cfg->values[VDC_ENABLE];
     if (!enable && !s->owned)
         return VDC_LIVE_OK;
+#ifdef VDC_SUITE
+    uint32_t epoch = vdc_power_snapshot();
+    if (VDC_POWER_PHASE(epoch) != VDC_POWER_ACTIVE)
+        return VDC_LIVE_DEFERRED;
+#endif
     if (ksceDisplayGetPrimaryHead() != 0)
         return s->owned ? VDC_LIVE_RESTORE_PENDING : VDC_LIVE_IO;
     SceKernelAllocMemBlockKernelOpt opt = {0};
@@ -88,7 +103,9 @@ int vdc_live_hardware_temperature(VdcLiveState *s, const VdcConfig *cfg, int tem
         uint32_t target[VDC_CSC_REGS];
         vdc_live_target_temperature(cfg, target, temperature);
 #ifdef VDC_SUITE
-        if (!wait_active_vblank())
+        int intr;
+        if (!wait_active_vblank(epoch) || ksceDisplayGetPrimaryHead() != 0 ||
+            !vdc_power_mmio_enter(epoch, &intr))
             rc = VDC_LIVE_DEFERRED;
         else
 #else
@@ -97,6 +114,9 @@ int vdc_live_hardware_temperature(VdcLiveState *s, const VdcConfig *cfg, int tem
         {
             const VdcLiveIo io = {base, read_plane, replace_plane};
             rc = vdc_live_transaction(s, &io, enable, target);
+#ifdef VDC_SUITE
+            vdc_power_mmio_leave(intr);
+#endif
         }
     }
     int freed = ksceKernelFreeMemBlock(block);

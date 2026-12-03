@@ -14,6 +14,7 @@
 #include "menu_locale.h"
 #ifdef VDC_SUITE
 #include "suite.h"
+#include "power_lifecycle.h"
 #endif
 #ifdef VDC_BOOT_READ_PROBE
 #include "boot_read.h"
@@ -140,6 +141,16 @@ static int backend_get(int key) {
     if (key == VDC_STATUS) {
         static int previous = -1, previous_reason = -1;
         int state = vdcGet(key), reason = vdcGet(VDC_LIVE_REASON_KEY);
+#ifdef VDC_SUITE
+        static int previous_power = -1, previous_generation = -1;
+        int phase = vdcGet(VDC_POWER_STATUS_KEY), generation = vdcGet(VDC_POWER_GENERATION_KEY);
+        if (phase != previous_power || generation != previous_generation) {
+            trace("power_lifecycle", phase - VDC_VALUE_BIAS, generation - VDC_VALUE_BIAS);
+            trace("power_resumes", vdcGet(VDC_POWER_RESUMES_KEY) - VDC_VALUE_BIAS, 0);
+            previous_power = phase;
+            previous_generation = generation;
+        }
+#endif
         if (previous != state || previous_reason != reason) {
             trace("live_status", state - VDC_VALUE_BIAS, reason - VDC_VALUE_BIAS);
             previous = state;

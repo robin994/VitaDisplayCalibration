@@ -90,7 +90,7 @@ if iftu_live:
         "label",
         id="vdc_diagnostic",
         title=(
-            "v0.2.0 (alpha)"
+            "v0.2.1 (alpha)"
             if boot_auto
             else (
                 "v0.2.0 (boot stable trial)"
@@ -548,7 +548,7 @@ def fragment(locale):
                 "v0.2.0 (boot read test)",
                 "v0.2.0 (boot trial)",
                 "v0.2.0 (boot stable trial)",
-                "v0.2.0 (alpha)",
+                "v0.2.1 (alpha)",
             ) or re.fullmatch(r"(?:-?\d+(?:\.\d+)?(?: K|%| deg| min)?|\d{2}:\d{2})", value):
                 continue
             if value not in catalog:

@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.2.1 (alpha)
+
+- Address issue #1: suspend/resume-aware color calibration. Gate CSC access around native system power events and restore the active in-memory profile after stable vblank on wake.
+- Preserve manual/quick-menu color requests across interrupted transitions and retain foreign CSC ownership checks and the persistent startup guard.
+- Add power-lifecycle diagnostics and regression tests for blocked transitions, partial display resets, interrupted updates, and unavailable event hooks.
+- Keep the existing Quick Menu frontend, saved settings format, and syscall exports unchanged. Automatic brightness restoration remains excluded.
+- Host regression tests and VitaSDK build passed; real-device suspend/resume and the intermittent shutdown still require confirmation. Released as an alpha patch, not a confirmed fix for every reported symptom.
+
 ## v0.2.0 (alpha)
 
 - Automatically restore the last non-original color profile after the system shell and display stabilize; protect the startup transaction with a persistent recovery guard.
